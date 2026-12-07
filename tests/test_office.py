@@ -178,11 +178,9 @@ def test_tailscale_address_is_accepted_as_host(demo):
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     port = srv.server_address[1]
     try:
-        status, body = request(port, "GET", "/state", headers={"Host": f"100.100.1.1:{port}"})
-        assert status == 200 and json.loads(body)["can_run"] is False                 # Tailscale 주소로 들어온 화면은 보기만
+        assert request(port, "GET", "/state", headers={"Host": f"100.100.1.1:{port}"})[0] == 200
         ok = {"Host": f"100.100.1.1:{port}", "Origin": f"http://100.100.1.1:{port}", "Content-Type": "application/json"}
-        assert request(port, "POST", "/run", {"dept": "course"}, ok)[0] == 403
-        assert json.loads(request(port, "GET", "/state")[1])["can_run"] is True        # 이 컴퓨터(localhost)는 실행 가능
+        assert request(port, "POST", "/run", {"dept": "course"}, ok)[0] == 200
         assert request(port, "GET", "/state", headers={"Host": f"100.100.9.9:{port}"})[0] == 403
     finally:
         srv.shutdown()
@@ -198,24 +196,3 @@ def test_links_manifest_and_icons(office):
     status, body = request(port, "GET", "/icon-192.png")
     assert status == 200 and body.startswith(b"\x89PNG")
     assert request(port, "GET", "/make.py")[0] == 404
-
-
-
-def test_server_on_tailscale_address_never_runs(demo):
-    """Tailscale 주소로 연 서버(bind 가 이 컴퓨터 주소가 아님)는 이 컴퓨터에서 온 요청이라도 실행하지 않는다"""
-    depts = {k: {"root": demo / k, "demo": False} for k in ("ncs", "video", "course")}
-    calls = []
-    srv = server.make_server(depts, port=0, runner=lambda *a: calls.append(a) or "x", bind="127.0.0.2", ts_ip="127.0.0.2")
-    threading.Thread(target=srv.serve_forever, daemon=True).start()
-    port = srv.server_address[1]
-    try:
-        c = http.client.HTTPConnection("127.0.0.2", port, timeout=5)
-        c.request("POST", "/run", body=json.dumps({"dept": "course"}),
-                  headers={"Host": f"localhost:{port}", "Origin": f"http://localhost:{port}", "Content-Type": "application/json"})
-        r = c.getresponse()
-        r.read()
-        c.close()
-        assert r.status == 403 and calls == []
-    finally:
-        srv.shutdown()
-        srv.server_close()

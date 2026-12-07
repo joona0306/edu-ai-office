@@ -4,10 +4,9 @@
   GET  /        사무실 페이지 (폭 720px 이하면 휴대폰 화면)
   GET  /state   부서별 지금 모습 JSON (페이지가 5초마다 가져간다)
   GET  /manifest.webmanifest, /icon-*.png   휴대폰 홈 화면에 추가할 때 쓰는 이름·아이콘
-  POST /run     {"dept": "ncs"|"video"|"course", "file": 영상 파일 이름} 이 컴퓨터에 그 부서의 실행 창을 연다 — 이 컴퓨터(localhost) 화면에서만
+  POST /run     {"dept": "ncs"|"video"|"course", "file": 영상 파일 이름} 이 컴퓨터에 그 부서의 실행 창을 연다
 이 컴퓨터(localhost)와, Tailscale 이 켜져 있으면 이 컴퓨터의 Tailscale 주소(100.x)에서도 연다 — 휴대폰으로 본다.
 보낸 쪽은 이 컴퓨터·Tailscale 기기만, Host 는 이 두 주소만 받는다(같은 공유기의 다른 기기·다른 이름으로 가리키는 사이트를 막는다).
-Tailscale 주소는 보기만 한다(실행 없음) — Tailscale 망의 다른 기기가 이 컴퓨터에 프로그램을 띄우지 못하게 (보안 검토 12/07).
 POST 는 이 사무실 페이지(Origin)에서 JSON 으로 온 것만 받는다 — 다른 사이트가 몰래 실행시키는 것을 막는다."""
 import ipaddress
 import json
@@ -58,8 +57,8 @@ def tailscale_ip():
         return None
 
 
-def state(depts: dict, can_run: bool = True) -> dict:
-    out = {"at": datetime.now().strftime("%H:%M:%S"), "links": config.LINKS, "can_run": can_run}
+def state(depts: dict) -> dict:
+    out = {"at": datetime.now().strftime("%H:%M:%S"), "links": config.LINKS}
     for key, d in depts.items():
         try:
             body = READERS[key](d["root"])
@@ -71,9 +70,7 @@ def state(depts: dict, can_run: bool = True) -> dict:
 
 
 def make_server(depts: dict, port: int = PORT, runner=launch.run, bind: str = "127.0.0.1", ts_ip: str | None = None):
-    """bind: 여는 주소(이 컴퓨터 또는 Tailscale 주소). ts_ip: 이 컴퓨터의 Tailscale 주소 — 있으면 그 주소로 들어온 화면도 받는다.
-    실행(POST /run)은 이 컴퓨터 주소로 열고 이 컴퓨터에서 온 요청만 — Tailscale 주소로 연 서버는 보기만"""
-    can_run = bind == "127.0.0.1"
+    """bind: 여는 주소(이 컴퓨터 또는 Tailscale 주소). ts_ip: 이 컴퓨터의 Tailscale 주소 — 있으면 그 주소로 들어온 화면도 받는다"""
     names = ("localhost", "127.0.0.1") + ((ts_ip,) if ts_ip else ())
     lock = threading.Lock()
 
@@ -82,9 +79,6 @@ def make_server(depts: dict, port: int = PORT, runner=launch.run, bind: str = "1
             port_ = self.server.server_address[1]
             return peer_ok(self.client_address[0]) and self.headers.get("Host", "") in [f"{n}:{port_}" for n in names]
 
-        def _from_this_pc(self):
-            return ipaddress.ip_address(self.client_address[0]).is_loopback and self.headers.get("Host", "").split(":")[0] in ("localhost", "127.0.0.1")
-
         def do_GET(self):
             if not self._local():
                 return self._send(403, "이 컴퓨터나 휴대폰(Tailscale)에서만 볼 수 있습니다".encode("utf-8"), "text/plain; charset=utf-8")
@@ -92,7 +86,7 @@ def make_server(depts: dict, port: int = PORT, runner=launch.run, bind: str = "1
             if path == "/":
                 self._send(200, PAGE.read_bytes(), "text/html; charset=utf-8")
             elif path == "/state":
-                self._json(200, state(depts, can_run and self._from_this_pc()))
+                self._json(200, state(depts))
             elif path == "/manifest.webmanifest":
                 self._send(200, json.dumps(MANIFEST, ensure_ascii=False).encode("utf-8"), "application/manifest+json; charset=utf-8")
             elif path.lstrip("/") in ICONS and (ICON_DIR / path.lstrip("/")).exists():
@@ -104,8 +98,6 @@ def make_server(depts: dict, port: int = PORT, runner=launch.run, bind: str = "1
             port_ = self.server.server_address[1]
             if not self._local() or self.headers.get("Origin", "") not in [f"http://{n}:{port_}" for n in names]:
                 return self._json(403, {"ok": False, "text": "이 컴퓨터나 휴대폰(Tailscale)의 사무실 화면에서만 실행할 수 있습니다"})
-            if not (can_run and self._from_this_pc()):
-                return self._json(403, {"ok": False, "text": "휴대폰(Tailscale)에서는 보기만 합니다 — 실행은 이 컴퓨터의 사무실 화면에서"})
             if self.path.split("?")[0] != "/run" or not self.headers.get("Content-Type", "").startswith("application/json"):
                 return self._json(404, {"ok": False, "text": "없는 주소"})
             try:
