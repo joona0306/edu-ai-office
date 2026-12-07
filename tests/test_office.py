@@ -163,3 +163,36 @@ def test_broken_desk_does_not_hide_others(demo, monkeypatch):
     depts = {k: {"root": demo / k, "demo": True} for k in ("ncs", "video", "course")}
     s = server.state(depts)
     assert s["video"]["error"].startswith("ZeroDivisionError") and s["ncs"]["done"] == 4
+
+
+# 휴대폰(Tailscale) ---------------------------------------------------------------
+
+def test_peer_ok_only_this_pc_and_tailnet():
+    assert server.peer_ok("127.0.0.1") and server.peer_ok("100.122.25.19")
+    assert not server.peer_ok("192.168.0.10") and not server.peer_ok("8.8.8.8") and not server.peer_ok("x")
+
+
+def test_tailscale_address_is_accepted_as_host(demo):
+    depts = {k: {"root": demo / k, "demo": False} for k in ("ncs", "video", "course")}
+    srv = server.make_server(depts, port=0, runner=lambda *a: "열었습니다", ts_ip="100.100.1.1")
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    port = srv.server_address[1]
+    try:
+        assert request(port, "GET", "/state", headers={"Host": f"100.100.1.1:{port}"})[0] == 200
+        ok = {"Host": f"100.100.1.1:{port}", "Origin": f"http://100.100.1.1:{port}", "Content-Type": "application/json"}
+        assert request(port, "POST", "/run", {"dept": "course"}, ok)[0] == 200
+        assert request(port, "GET", "/state", headers={"Host": f"100.100.9.9:{port}"})[0] == 403
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+
+def test_links_manifest_and_icons(office):
+    port, _ = office
+    s = json.loads(request(port, "GET", "/state")[1])
+    assert s["links"]["ncs"] == "https://green-formative.vercel.app/" and s["links"]["video"].startswith("https://www.youtube.com/channel/")
+    status, body = request(port, "GET", "/manifest.webmanifest")
+    assert status == 200 and json.loads(body)["start_url"] == "/"
+    status, body = request(port, "GET", "/icon-192.png")
+    assert status == 200 and body.startswith(b"\x89PNG")
+    assert request(port, "GET", "/make.py")[0] == 404

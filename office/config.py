@@ -6,9 +6,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DEMO = ROOT / "demo-data"
-TUTOR_URL = "https://github.com/joona0306/uiux-tutor"
+LINKS = {  # 화면에서 새 탭으로 여는 곳
+    "tutor": "https://github.com/joona0306/uiux-tutor",                          # 훈련생용 AI 튜터 설치 안내
+    "ncs": "https://green-formative.vercel.app/",                                 # 평가부 — GREEN FORMATIVE
+    "video": "https://www.youtube.com/channel/UCQ0Ml2ONogSxgStCBTFHlXw",          # 영상부 — 유튜브 채널 '앤디'
+}
 
-# 부서 키 → (.env 이름, 더미 폴더)
+# 부서 키 → .env 이름 (없거나 폴더가 없으면 demo-data/<부서 키>)
 DEPTS = {"ncs": "NCS_DIR", "video": "VIDEO_DIR", "course": "COURSE_DIR"}
 
 
