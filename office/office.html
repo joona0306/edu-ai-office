@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>교육 AI 사무실</title>
+<script>document.documentElement.dataset.theme=localStorage.getItem("edu-office-theme")||"dark"</script>
+<style>
+/* 바닥·책상·글씨는 무채색, 뜻 색 다섯 —
+   끝남 초록(go) · 막힘·오류 빨강(stop) · 진행 중 파랑(hold) · 앤디가 볼 것 노랑(warn) · 대기 회색(wait) */
+:root{color-scheme:dark;--floor:#1a1917;--wall:#4c4841;--desk:#252320;--ink:#ece8e1;--sub:#d5d0c7;--line:#37342f;--pick:#302d29;
+  --go:#4fc48c;--stop:#f07a70;--hold:#72a6f2;--warn:#e3b452;--wait:#a39e94;
+  --go-bg:#1c3a2b;--stop-bg:#47241f;--hold-bg:#1f3152;--warn-bg:#40321a;--wait-bg:#4a463f}
+:root[data-theme="light"]{color-scheme:light;--floor:#ebe8e2;--wall:#c9c3b8;--desk:#faf8f4;--ink:#222222;--sub:#2e2e2e;--line:#e0dbd2;--pick:#f1ede6;
+  --go:#137049;--stop:#b5352e;--hold:#1d5bb8;--warn:#8a5a00;--wait:#6b675f;
+  --go-bg:#e1f1e8;--stop-bg:#f8e2df;--hold-bg:#e2ebf8;--warn-bg:#f7ecd2;--wait-bg:#dcd6cc}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background:var(--floor);color:var(--ink);font:16px/1.6 "Pretendard","Malgun Gothic",sans-serif;letter-spacing:-.02em;word-break:keep-all;overflow-wrap:anywhere}
+b{font-weight:700}
+.office{min-height:100vh;display:grid;grid-template-rows:auto 1fr}
+.sign{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;padding:8px 16px;border-bottom:2px solid var(--wall)}
+.sign h1{font-size:18px}
+.sign .at{font-size:14px;color:var(--wait);font-variant-numeric:tabular-nums}
+.sign .demo{border-radius:4px;padding:0 8px;font-size:14px;font-weight:500;background:var(--warn-bg);color:var(--warn)}
+.sign .sp{margin-left:auto}
+.ibtn{display:inline-flex;align-items:center;justify-content:center;height:32px;padding:0 12px;border:1px solid var(--wall);border-radius:8px;background:var(--desk);color:var(--ink);font:inherit;font-size:14px;cursor:pointer;text-decoration:none}
+@media (hover:hover){.ibtn:hover{border-color:var(--ink)}}
+.floor{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:12px;min-height:0}
+@media (max-width:1100px){.floor{grid-template-columns:1fr}}
+.desk{background:var(--desk);border-radius:8px;padding:12px 16px;display:flex;flex-direction:column;gap:12px;min-height:0;box-shadow:0 1px 0 var(--wall)}
+.who{display:flex;align-items:center;gap:8px}
+.av{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex:none}
+.av svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.av.ncs{background:var(--hold-bg);color:var(--hold)}.av.video{background:var(--warn-bg);color:var(--warn)}.av.course{background:var(--go-bg);color:var(--go)}
+.ibtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ibtn.sq{width:32px;padding:0}
+.who b{font-size:16px}.who small{color:var(--wait);font-size:14px}
+.who .tag{margin-left:auto}
+.tag{display:inline-block;border-radius:4px;padding:0 8px;font-size:14px;font-weight:500;background:var(--wait-bg);color:var(--sub);white-space:nowrap}
+.tag.go{background:var(--go-bg);color:var(--go)}.tag.stop{background:var(--stop-bg);color:var(--stop)}.tag.hold{background:var(--hold-bg);color:var(--hold)}.tag.warn{background:var(--warn-bg);color:var(--warn)}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:14px;color:var(--sub)}
+.flow span{border:1px solid var(--line);border-radius:12px;padding:0 8px}
+.flow i{font-style:normal;color:var(--wait)}
+.stats{display:flex;flex-wrap:wrap;gap:4px 16px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:8px 0}
+.stat{display:flex;align-items:baseline;gap:8px}.stat small{font-size:14px;color:var(--wait)}.stat strong{font-size:18px;font-variant-numeric:tabular-nums}
+.run{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.run select{font:inherit;font-size:14px;height:32px;max-width:100%;flex:1 1 160px;border:1px solid var(--wall);border-radius:8px;background:var(--desk);color:var(--ink);padding:0 8px}
+.run .go-btn{border-color:var(--go);color:var(--go);font-weight:500}
+@media (hover:hover){.run .go-btn:hover:enabled{background:var(--go);color:var(--desk)}}
+.run button:disabled{opacity:.45;cursor:default}
+.note{font-size:14px;color:var(--sub);min-height:0}
+.note.ok{color:var(--go)}.note.bad{color:var(--stop)}
+.label{font-size:14px;font-weight:700;color:var(--sub)}
+.list{display:flex;flex-direction:column;overflow-y:auto;scrollbar-width:thin;max-height:62vh;padding-right:4px}
+.row{border-left:4px solid var(--wall);border-bottom:1px solid var(--line);padding:8px 0 8px 8px}
+.row.k-go{border-left-color:var(--go)}.row.k-hold{border-left-color:var(--hold)}.row.k-warn{border-left-color:var(--warn)}.row.k-stop{border-left-color:var(--stop)}
+.row .hd{display:flex;align-items:baseline;gap:8px}.row .hd b{flex:1;min-width:0}
+.row .sl{font-size:14px;color:var(--sub);font-variant-numeric:tabular-nums}
+details.unit{border-bottom:1px solid var(--line)}
+details.unit summary{cursor:pointer;display:flex;align-items:baseline;gap:8px;padding:8px 0;list-style:none}
+details.unit summary::-webkit-details-marker{display:none}
+details.unit summary b{flex:1;min-width:0}
+details.unit summary:before{content:"▸";color:var(--wait);font-size:12px}details.unit[open] summary:before{content:"▾"}
+.st{display:flex;align-items:baseline;gap:8px;padding:4px 0 4px 16px;font-size:15px}
+.st .nm{flex:1;min-width:0}.st .num{font-size:14px;color:var(--sub);font-variant-numeric:tabular-nums;white-space:nowrap}
+.st[title]{cursor:help}
+
+.commit{font-size:14px;padding:6px 0;border-bottom:1px solid var(--line);color:var(--sub)}.commit span{color:var(--wait);font-variant-numeric:tabular-nums;margin-right:8px}
+.err{border-left:4px solid var(--stop);background:var(--stop-bg);border-radius:4px;padding:8px 12px}
+.empty{color:var(--wait);font-size:14px}
+a{color:var(--hold)}
+.tutor{position:relative}.tutor .ibtn{gap:6px}
+.pop{position:absolute;right:0;top:calc(100% + 6px);z-index:5;width:400px;max-width:90vw;background:var(--desk);border:1px solid var(--wall);border-radius:8px;padding:12px 16px;display:flex;flex-direction:column;gap:6px;box-shadow:0 8px 24px rgba(0,0,0,.35);font-size:14px}
+.pop p{color:var(--sub)}.pop .lb{font-weight:700;margin-top:4px}.pop .sm{color:var(--wait)}
+.pop code{display:block;font:13px/1.5 Consolas,monospace;background:var(--floor);border:1px solid var(--line);border-radius:4px;padding:4px 8px;cursor:copy;user-select:all}
+.pop code.copied{border-color:var(--go)}
+</style></head>
+<body><div class="office">
+  <header class="sign">
+    <h1>교육 AI 사무실</h1>
+    <span class="demo" id="demo" hidden>더미 데이터</span>
+    <span class="at" id="at"></span>
+    <span class="sp"></span>
+    <div class="tutor"><button class="ibtn" id="tutor-btn" type="button" aria-expanded="false" aria-controls="tutor-pop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l9-5 9 5-9 5z"/><path d="M7 11.5V16c1.5 1.5 3.2 2 5 2s3.5-.5 5-2v-4.5"/><path d="M21 9v5"/></svg>훈련생용 AI 튜터 · 설치형 스킬</button>
+      <div class="pop" id="tutor-pop" hidden>
+        <b>uiux-tutor — Claude Code 에 설치하는 스킬</b>
+        <p>훈련생이 자기 PC 의 Claude Code 에 설치해서 씁니다. 따라 만들 사이트를 고르면 HTML·CSS부터 배포까지 미션 → 힌트 → '다음'(내 코드 평가)으로 가르칩니다.</p>
+        <p class="lb">설치 (터미널에 한 줄씩, 처음 한 번)</p>
+        <code>claude plugin marketplace add joona0306/uiux-tutor</code>
+        <code>claude plugin install uiux-tutor@uiux-tutor-market</code>
+        <p class="lb">시작 (공부할 폴더에서)</p>
+        <code>claude --chrome</code>
+        <code>/uiux-tutor:tutor 시작</code>
+        <p class="sm">Claude 유료 플랜, Chrome 의 Claude in Chrome 확장이 필요합니다.</p>
+        <a id="tutor" target="_blank" rel="noopener">설치 안내 전체 보기 (GitHub)</a>
+      </div></div>
+    <button class="ibtn sq" id="theme" type="button"></button>
+  </header>
+  <main class="floor">
+    <section class="desk" id="d-ncs">
+      <div class="who"><span class="av ncs" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5V3h6v1.5"/><path d="M8.5 12.5l2.2 2.2 4.8-4.8"/><path d="M9 18h6"/></svg></span><div><b>평가부</b><br><small>훈련생 결과물을 수행준거별로 평가하고 평가서류를 만든다</small></div><span class="tag" data-now></span></div>
+      <div class="flow"><span>제출목록</span><i>→</i><span>화면 수집</span><i>→</i><span>Claude 평가</span><i>→</i><span>앤디 확인</span><i>→</i><span>Excel 평가서류</span></div>
+      <div class="stats" data-stats></div>
+      <div class="run"><button class="ibtn go-btn" type="button" data-run="ncs">평가 메뉴 열기</button></div>
+      <div class="note" data-note></div>
+      <div class="list" data-list></div>
+    </section>
+    <section class="desk" id="d-video">
+      <div class="who"><span class="av video" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="11" rx="2"/><path d="M3 9l2.5-4.5 15 0L21 9"/><path d="M8.5 4.5L7 9M13.5 4.5L12 9M18.5 4.5L17 9"/><path d="M10.5 12.5v5l4-2.5z"/></svg></span><div><b>영상부</b><br><small>녹화한 강의를 복습용 본편·쇼츠로 편집해 유튜브에 올린다</small></div><span class="tag" data-now></span></div>
+      <div class="flow"><span>원본</span><i>→</i><span>받아쓰기</span><i>→</i><span>개인정보 가림</span><i>→</i><span>렌더</span><i>→</i><span>자막 검토</span><i>→</i><span>업로드</span></div>
+      <div class="stats" data-stats></div>
+      <div class="run"><select data-file aria-label="편집할 영상"></select><button class="ibtn go-btn" type="button" data-run="video">편집 시작</button></div>
+      <div class="note" data-note></div>
+      <div class="list" data-list></div>
+    </section>
+    <section class="desk" id="d-course">
+      <div class="who"><span class="av course" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5v13"/><path d="M6 9c1.5-.2 2.8 0 4 .5M6 12c1.5-.2 2.8 0 4 .5M14 9.5c1.2-.5 2.5-.7 4-.5"/></svg></span><div><b>교재 제작부</b><br><small>218일 과정 회차 자료를 쓰고, 실행해 확인하고, 독립 검토로 고친다</small></div><span class="tag" data-now></span></div>
+      <div class="flow"><span>작성 지침</span><i>→</i><span>회차 작성</span><i>→</i><span>코드 실행 확인</span><i>→</i><span>독립 검토</span><i>→</i><span>반영·커밋</span></div>
+      <div class="stats" data-stats></div>
+      <div class="run"><button class="ibtn go-btn" type="button" data-run="course">Claude Code 열기</button></div>
+      <div class="note" data-note></div>
+      <div class="list" data-list></div>
+    </section>
+  </main>
+</div>
+<script>
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const stat=(label,v)=>`<div class="stat"><small>${esc(label)}</small><strong>${esc(v)}</strong></div>`;
+const STAGE={"원본 받음":"wait","받아쓰기 끝":"hold","렌더 끝":"warn","업로드 중":"hold","업로드 끝":"go","정리됨":""};
+
+const last={},opened={};                                // 책상별 마지막으로 그린 값 · 앤디가 펼치거나 접은 능력단위
+function desk(key,d,draw){
+  const el=$("#d-"+key),sig=JSON.stringify(d);
+  if(last[key]===sig)return;                             // 바뀐 것이 없으면 다시 그리지 않는다 — 펼침·스크롤이 그대로
+  last[key]=sig;
+  if(d.error){$("[data-list]",el).innerHTML=`<div class="err">이 책상의 파일을 읽지 못했습니다 — ${esc(d.error)}</div>`;return}
+  draw(el,d);
+  const none=key==="video"&&!d.videos.length;           // 편집할 원본이 없으면 누를 것이 없다
+  $("[data-run]",el).disabled=!!d.demo||none;
+  $("[data-run]",el).title=d.demo?"더미 화면에서는 실행하지 않습니다":none?"videos 폴더에 원본을 넣으면 누를 수 있습니다":"";
+}
+
+function drawNcs(el,d){
+  const now=$("[data-now]",el);
+  now.className="tag "+(d.waiting?"warn":"go");now.textContent=d.waiting?`평가 대기 ${d.waiting}명`:"대기 없음";
+  $("[data-stats]",el).innerHTML=stat("제출",d.submitted+"명")+stat("평가 완료",d.done+"명")+stat("대기",d.waiting+"명")+stat("평가서류",d.excel+"개");
+  $("[data-list]",el).innerHTML=d.units.length?d.units.map(u=>`<details class="unit" data-unit="${esc(u.folder)}"${(opened[u.folder]??u.waiting>0)?" open":""}><summary><b>${esc(u.name)}</b>
+      <span class="tag ${u.waiting?"warn":"go"}">${u.done}/${u.students.length}</span>${u.excel?'<span class="tag go">평가서류</span>':""}</summary>
+      ${u.students.map(s=>`<div class="st"${s.summary?` title="${esc(s.summary)}"`:""}><span class="nm">${esc(s.name)}</span>
+        ${s.status==="평가 완료"?`<span class="num">평균 ${s.avg??"-"}점 · ${s.items}항목${s.unable?` · 평가불가 ${s.unable}`:""}</span><span class="tag go">완료</span>`:'<span class="tag">대기</span>'}</div>`).join("")}
+    </details>`).join(""):'<div class="empty">제출목록과 평가결과가 비어 있습니다</div>';
+}
+
+function drawVideo(el,d){
+  const now=$("[data-now]",el);
+  now.className="tag "+(d.working?"hold":"go");now.textContent=d.working?`작업 중 ${d.working}개`:"모두 끝남";
+  $("[data-stats]",el).innerHTML=stat("강의",d.total+"개")+stat("작업 중",d.working+"개")+stat("끝남",d.finished+"개")+stat("받은 원본",d.videos.length+"개");
+  const sel=$("[data-file]",el),keep=sel.value;
+  sel.innerHTML=d.videos.length?d.videos.map(v=>`<option${v===keep?" selected":""}>${esc(v)}</option>`).join(""):"<option value=''>videos 폴더에 원본이 없습니다</option>";
+  $("[data-list]",el).innerHTML=d.lectures.length?d.lectures.map(l=>`<div class="row k-${STAGE[l.stage]||""}"><div class="hd"><b>${esc(l.title)}</b><span class="tag ${STAGE[l.stage]}">${esc(l.stage)}</span></div>
+      <div class="sl">${esc(l.slug)} · 챕터 ${l.chapters} · 쇼츠 ${l.shorts}${l.parts?` · ${l.parts}편으로 나눔`:""}</div></div>`).join(""):'<div class="empty">강의가 없습니다</div>';
+}
+
+function drawCourse(el,d){
+  const now=$("[data-now]",el);
+  now.className="tag";now.textContent=d.commits.length?`마지막 작업 ${d.commits[0].at}`:"작업 기록 없음";
+  $("[data-stats]",el).innerHTML=stat("단원",d.units.length+"개")+stat("회차 폴더",d.sessions+"개")+stat("README",d.readme+"개")+stat("예제·과제·정답까지",d.complete+"개");
+  $("[data-list]",el).innerHTML=`<div class="label">단원별 회차 (프로젝트 단원은 예제·과제·정답 대신 일차별 안내·양식)</div>`+
+    d.units.map(u=>`<div class="row"><div class="hd"><b>${esc(u.name)}</b><span class="sl">회차 ${u.sessions} · README ${u.readme} · 예제·과제·정답 ${u.complete}</span></div></div>`).join("")+
+    `<div class="label" style="margin-top:12px">최근 작업 기록</div>`+
+    (d.commits.length?d.commits.map(c=>`<div class="commit"><span>${esc(c.at)}</span>${esc(c.subject)}</div>`).join(""):'<div class="empty">기록이 없습니다</div>');
+}
+
+async function refresh(){
+  try{
+    const r=await fetch("/state",{cache:"no-store"});const s=await r.json();
+    $("#at").textContent=s.at+" 기준";$("#tutor").href=s.tutor;
+    $("#demo").hidden=!["ncs","video","course"].some(k=>s[k].demo);
+    desk("ncs",s.ncs,drawNcs);desk("video",s.video,drawVideo);desk("course",s.course,drawCourse);
+  }catch(e){$("#at").textContent="사무실 서버에 연결하지 못했습니다"}
+}
+
+document.querySelectorAll("[data-run]").forEach(b=>b.addEventListener("click",async()=>{
+  const el=b.closest(".desk"),note=$("[data-note]",el),dept=b.dataset.run;
+  const file=dept==="video"?$("[data-file]",el).value:"";
+  b.disabled=true;note.className="note";note.textContent="여는 중…";
+  try{
+    const r=await fetch("/run",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({dept,file})});
+    const j=await r.json();note.className="note "+(j.ok?"ok":"bad");note.textContent=j.text;
+    delete last[dept];                                   // 다음 새로 읽기에서 버튼 상태(더미·원본 없음)를 다시 정한다
+  }catch(e){note.className="note bad";note.textContent="사무실 서버에 연결하지 못했습니다"}
+  b.disabled=false;
+}));
+
+const SUN='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',MOON='<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>';
+function themeIcon(){const dark=document.documentElement.dataset.theme==="dark";   // 누르면 바뀔 모드의 아이콘
+  $("#theme").innerHTML=dark?SUN:MOON;$("#theme").title=$("#theme").ariaLabel=dark?"라이트 모드":"다크 모드"}
+$("#theme").addEventListener("click",()=>{const t=document.documentElement.dataset.theme==="dark"?"light":"dark";
+  document.documentElement.dataset.theme=t;localStorage.setItem("edu-office-theme",t);themeIcon()});
+themeIcon();
+const pop=$("#tutor-pop"),tbtn=$("#tutor-btn");
+tbtn.addEventListener("click",e=>{e.stopPropagation();pop.hidden=!pop.hidden;tbtn.setAttribute("aria-expanded",String(!pop.hidden))});
+document.addEventListener("click",e=>{if(!pop.hidden&&!pop.contains(e.target)){pop.hidden=true;tbtn.setAttribute("aria-expanded","false")}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){pop.hidden=true;tbtn.setAttribute("aria-expanded","false")}});
+pop.querySelectorAll("code").forEach(c=>c.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(c.textContent);c.classList.add("copied");c.title="복사했습니다";setTimeout(()=>c.classList.remove("copied"),1200)}catch(e){}}));
+$("#d-ncs [data-list]").addEventListener("toggle",e=>{const u=e.target.closest&&e.target.closest("details.unit");if(u)opened[u.dataset.unit]=u.open},true);   // 펼침 상태 기억 — 새로 그려도 그대로
+refresh();setInterval(refresh,5000);
+</script>
+</body></html>

@@ -1,0 +1,5 @@
+# 개인 PC 의 부서 폴더 위치 — 실제 훈련생 자료가 있는 곳이라 올리지 않는다
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
