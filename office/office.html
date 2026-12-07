@@ -164,6 +164,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const stat=(label,v)=>`<div class="stat"><small>${esc(label)}</small><strong>${esc(v)}</strong></div>`;
 const STAGE={"원본 받음":"wait","받아쓰기 끝":"hold","렌더 끝":"warn","업로드 중":"hold","업로드 끝":"go","정리됨":""};
 
+let CAN_RUN=true;                                      // 서버가 정한다 — 휴대폰(Tailscale)은 보기만
 const last={},opened={},shown=new Set();               // shown: 종합평가를 펼친 훈련생                                // 책상별 마지막으로 그린 값 · 앤디가 펼치거나 접은 능력단위
 function desk(key,d,draw){
   const el=$("#d-"+key),sig=JSON.stringify(d);
@@ -172,8 +173,8 @@ function desk(key,d,draw){
   if(d.error){$("[data-list]",el).innerHTML=`<div class="err">이 책상의 파일을 읽지 못했습니다 — ${esc(d.error)}</div>`;return}
   draw(el,d);
   const none=key==="video"&&!d.videos.length;           // 편집할 원본이 없으면 누를 것이 없다
-  $("[data-run]",el).disabled=!!d.demo||none;
-  $("[data-run]",el).title=d.demo?"더미 화면에서는 실행하지 않습니다":none?"videos 폴더에 원본을 넣으면 누를 수 있습니다":"";
+  $("[data-run]",el).disabled=!!d.demo||none||!CAN_RUN;
+  $("[data-run]",el).title=!CAN_RUN?"휴대폰(Tailscale)에서는 보기만 합니다 — 실행은 이 컴퓨터에서":d.demo?"더미 화면에서는 실행하지 않습니다":none?"videos 폴더에 원본을 넣으면 누를 수 있습니다":"";
 }
 
 function drawNcs(el,d){
@@ -210,6 +211,7 @@ function drawCourse(el,d){
 async function refresh(){
   try{
     const r=await fetch("/state",{cache:"no-store"});const s=await r.json();
+    if(CAN_RUN!==s.can_run){CAN_RUN=s.can_run;for(const k in last)delete last[k]}
     $("#at").textContent=s.at+" 기준";$("#tutor").href=s.links.tutor;
     document.querySelectorAll("[data-link]").forEach(a=>a.href=s.links[a.dataset.link]);
     $("#demo").hidden=!["ncs","video","course"].some(k=>s[k].demo);
