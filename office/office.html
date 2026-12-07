@@ -33,7 +33,7 @@ b{font-weight:700}
 .ibtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .ibtn.sq{width:32px;padding:0}
 .who b{font-size:16px}.who small{color:var(--wait);font-size:14px}
-.who .tag{margin-left:auto}
+.who .nm-row{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}      /* 지금 상태 배지는 부서명 바로 옆 (앤디 12/07) */
 .tag{display:inline-block;border-radius:4px;padding:0 8px;font-size:14px;font-weight:500;background:var(--wait-bg);color:var(--sub);white-space:nowrap}
 .tag.go{background:var(--go-bg);color:var(--go)}.tag.stop{background:var(--stop-bg);color:var(--stop)}.tag.hold{background:var(--hold-bg);color:var(--hold)}.tag.warn{background:var(--warn-bg);color:var(--warn)}
 .flow{display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:14px;color:var(--sub)}
@@ -93,7 +93,7 @@ a{color:var(--hold)}
   .desk{display:none;height:auto;padding:12px}
   :root[data-tab="ncs"] #d-ncs,:root[data-tab="video"] #d-video,:root[data-tab="course"] #d-course{display:flex}
   .list{max-height:none;overflow:visible;padding-right:0}
-  .who{flex-wrap:wrap;row-gap:4px}.who>div{flex:1 1 calc(100% - 56px)}.who .tag{margin-left:48px}      /* 지금 상태는 설명 아래 줄 — 설명이 좁아지지 않게 */
+  .who>div{flex:1;min-width:0}
   .run .ibtn,.run select{height:44px}
   .run .ibtn{flex:1 1 auto}
   details.unit summary{padding:12px 0}
@@ -128,7 +128,7 @@ a{color:var(--hold)}
   </header>
   <main class="floor">
     <section class="desk" id="d-ncs">
-      <div class="who"><span class="av ncs" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5V3h6v1.5"/><path d="M8.5 12.5l2.2 2.2 4.8-4.8"/><path d="M9 18h6"/></svg></span><div><b>평가부</b><br><small>훈련생 결과물을 수행준거별로 평가하고 평가서류를 만든다</small></div><span class="tag" data-now></span></div>
+      <div class="who"><span class="av ncs" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5V3h6v1.5"/><path d="M8.5 12.5l2.2 2.2 4.8-4.8"/><path d="M9 18h6"/></svg></span><div><div class="nm-row"><b>평가부</b><span class="tag" data-now></span></div><small>훈련생 결과물을 수행준거별로 평가하고 평가서류를 만든다</small></div></div>
       <div class="flow"><span>제출목록</span><i>→</i><span>화면 수집</span><i>→</i><span>Claude 평가</span><i>→</i><span>앤디 확인</span><i>→</i><span>Excel 평가서류</span></div>
       <div class="stats" data-stats></div>
       <div class="run"><button class="ibtn go-btn" type="button" data-run="ncs">평가 메뉴 열기</button><a class="ibtn ext" data-link="ncs" target="_blank" rel="noopener">GREEN FORMATIVE<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a></div>
@@ -136,7 +136,7 @@ a{color:var(--hold)}
       <div class="list" data-list></div>
     </section>
     <section class="desk" id="d-video">
-      <div class="who"><span class="av video" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="11" rx="2"/><path d="M3 9l2.5-4.5 15 0L21 9"/><path d="M8.5 4.5L7 9M13.5 4.5L12 9M18.5 4.5L17 9"/><path d="M10.5 12.5v5l4-2.5z"/></svg></span><div><b>영상부</b><br><small>녹화한 강의를 복습용 본편·쇼츠로 편집해 유튜브에 올린다</small></div><span class="tag" data-now></span></div>
+      <div class="who"><span class="av video" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="11" rx="2"/><path d="M3 9l2.5-4.5 15 0L21 9"/><path d="M8.5 4.5L7 9M13.5 4.5L12 9M18.5 4.5L17 9"/><path d="M10.5 12.5v5l4-2.5z"/></svg></span><div><div class="nm-row"><b>영상부</b><span class="tag" data-now></span></div><small>녹화한 강의를 복습용 본편·쇼츠로 편집해 유튜브에 올린다</small></div></div>
       <div class="flow"><span>원본</span><i>→</i><span>받아쓰기</span><i>→</i><span>개인정보 가림</span><i>→</i><span>렌더</span><i>→</i><span>자막 검토</span><i>→</i><span>업로드</span></div>
       <div class="stats" data-stats></div>
       <div class="run"><select data-file aria-label="편집할 영상"></select><button class="ibtn go-btn" type="button" data-run="video">편집 시작</button><a class="ibtn ext" data-link="video" target="_blank" rel="noopener">유튜브 채널<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a></div>
@@ -144,7 +144,7 @@ a{color:var(--hold)}
       <div class="list" data-list></div>
     </section>
     <section class="desk" id="d-course">
-      <div class="who"><span class="av course" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5v13"/><path d="M6 9c1.5-.2 2.8 0 4 .5M6 12c1.5-.2 2.8 0 4 .5M14 9.5c1.2-.5 2.5-.7 4-.5"/></svg></span><div><b>교재 제작부</b><br><small>218일 과정 회차 자료를 쓰고, 실행해 확인하고, 독립 검토로 고친다</small></div><span class="tag" data-now></span></div>
+      <div class="who"><span class="av course" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5v13"/><path d="M6 9c1.5-.2 2.8 0 4 .5M6 12c1.5-.2 2.8 0 4 .5M14 9.5c1.2-.5 2.5-.7 4-.5"/></svg></span><div><div class="nm-row"><b>교재 제작부</b><span class="tag" data-now></span></div><small>218일 과정 회차 자료를 쓰고, 실행해 확인하고, 독립 검토로 고친다</small></div></div>
       <div class="flow"><span>작성 지침</span><i>→</i><span>회차 작성</span><i>→</i><span>코드 실행 확인</span><i>→</i><span>독립 검토</span><i>→</i><span>반영·커밋</span></div>
       <div class="stats" data-stats></div>
       <div class="run"><button class="ibtn go-btn" type="button" data-run="course">Claude Code 열기</button></div>
