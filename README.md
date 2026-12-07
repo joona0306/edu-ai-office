@@ -75,8 +75,6 @@
 
 ## 휴대폰으로 보기
 
-<img src="docs/images/demo-mobile.gif" width="260" align="right" alt="휴대폰 화면 데모">
-
 PC와 휴대폰에 [Tailscale](https://tailscale.com/)을 설치하고 같은 계정으로 로그인하면, 밖에서도 휴대폰으로 사무실을 볼 수 있습니다.
 
 - 사무실을 켜면 창에 `휴대폰(Tailscale): http://100.x.x.x:8780/` 주소가 나옵니다. 휴대폰 브라우저로 이 주소를 엽니다.
@@ -84,7 +82,7 @@ PC와 휴대폰에 [Tailscale](https://tailscale.com/)을 설치하고 같은 �
 - 휴대폰에서 실행 버튼을 누르면 작업 창은 PC에 열립니다.
 - 내 PC와 내 Tailscale 기기에서만 열리고, 같은 와이파이의 다른 기기는 열 수 없습니다.
 
-<br clear="right">
+<p align="center"><img src="docs/images/demo-mobile.gif" width="280" alt="휴대폰 화면 데모"></p>
 
 ## 설치와 실행
 
