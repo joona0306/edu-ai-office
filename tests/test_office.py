@@ -107,6 +107,19 @@ def test_launch_video_only_files_in_videos(tmp_path, monkeypatch):
             launch.run("video", tmp_path, bad, spawn=lambda *a: None)
 
 
+def test_launch_video_mail_only_fetches(tmp_path, monkeypatch):
+    monkeypatch.setattr(launch.shutil, "which", lambda name: "claude.cmd")
+    spawned = []
+    launch.run("video", tmp_path, job="mail", spawn=lambda args, cwd: spawned.append((args, cwd)))   # videos 가 비어 있어도 된다
+    (args, cwd), = spawned
+    assert args[:2] == ["claude.cmd", "--chrome"] and cwd == tmp_path
+    assert "받기만" in args[2] and "편집·업로드는 하지 마" in args[2] and not args[2].startswith("/")   # 스킬을 부르지 않는다 — 편집까지 가지 않게
+    assert not set('&^%!"<>|') & set(args[2])                  # claude.CMD 는 cmd 를 거친다
+    for dept, job in (("course", "mail"), ("video", "x")):
+        with pytest.raises(ValueError):
+            launch.run(dept, tmp_path, job=job, spawn=lambda *a: None)
+
+
 # 서버 ---------------------------------------------------------------------------
 
 @pytest.fixture
@@ -114,7 +127,7 @@ def office(demo):
     depts = {"ncs": {"root": demo / "ncs", "demo": False}, "video": {"root": demo / "video", "demo": True},
              "course": {"root": demo / "course", "demo": False}}
     calls = []
-    srv = server.make_server(depts, port=0, runner=lambda dept, root, file: calls.append((dept, file)) or "열었습니다")
+    srv = server.make_server(depts, port=0, runner=lambda dept, root, file, job: calls.append((dept, file, job)) or "열었습니다")
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     yield srv.server_address[1], calls
     srv.shutdown()
@@ -155,7 +168,9 @@ def test_run_needs_office_origin_and_json(office):
     assert request(port, "POST", "/run", {"dept": "없음"}, ok)[0] == 400
     status, body = request(port, "POST", "/run", {"dept": "course"}, ok)
     assert status == 200 and json.loads(body) == {"ok": True, "text": "열었습니다"}
-    assert calls == [("course", "")]
+    status, _ = request(port, "POST", "/run", {"dept": "ncs", "job": "mail"}, ok)
+    assert status == 200
+    assert calls == [("course", "", ""), ("ncs", "", "mail")]                   # job 이 그대로 넘어간다
 
 
 def test_broken_desk_does_not_hide_others(demo, monkeypatch):

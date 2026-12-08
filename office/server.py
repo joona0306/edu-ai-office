@@ -102,7 +102,7 @@ def make_server(depts: dict, port: int = PORT, runner=launch.run, bind: str = "1
                 return self._json(404, {"ok": False, "text": "없는 주소"})
             try:
                 body = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 2000)) or b"{}")
-                dept, file = str(body.get("dept", "")), str(body.get("file", ""))
+                dept, file, job = str(body.get("dept", "")), str(body.get("file", "")), str(body.get("job", ""))
             except (ValueError, AttributeError):
                 return self._json(400, {"ok": False, "text": "요청 모양이 틀렸습니다"})
             if dept not in depts:
@@ -111,7 +111,7 @@ def make_server(depts: dict, port: int = PORT, runner=launch.run, bind: str = "1
                 return self._json(400, {"ok": False, "text": "더미 화면에서는 실행하지 않습니다 — .env 에 부서 폴더를 적으면 실행됩니다"})
             try:
                 with lock:
-                    text = runner(dept, depts[dept]["root"], file)
+                    text = runner(dept, depts[dept]["root"], file, job)
             except ValueError as e:
                 return self._json(400, {"ok": False, "text": str(e)})
             except OSError as e:

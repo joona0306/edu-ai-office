@@ -140,7 +140,7 @@ a{color:var(--hold)}
       <div class="who"><span class="av video" aria-hidden="true"></span><div><div class="nm-row"><b>영상부</b><span class="tag" data-now></span></div><small>녹화한 강의를 복습용 본편·쇼츠로 편집해 유튜브에 올린다</small></div></div>
       <div class="flow"><span>원본</span><i>→</i><span>받아쓰기</span><i>→</i><span>개인정보 가림</span><i>→</i><span>렌더</span><i>→</i><span>자막 검토</span><i>→</i><span>업로드</span></div>
       <div class="stats" data-stats></div>
-      <div class="run"><select data-file aria-label="편집할 영상"></select><button class="ibtn go-btn" type="button" data-run="video">편집 시작</button><a class="ibtn ext" data-link="video" target="_blank" rel="noopener">유튜브 채널<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a></div>
+      <div class="run"><button class="ibtn" type="button" data-run="video" data-job="mail" title="Gmail 로 보낸 강의 영상을 videos 폴더에 받기만 합니다">메일에서 받기</button><select data-file aria-label="편집할 영상"></select><button class="ibtn go-btn" type="button" data-run="video">편집 시작</button><a class="ibtn ext" data-link="video" target="_blank" rel="noopener">유튜브 채널<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a></div>
       <div class="note" data-note></div>
       <div class="list" data-list></div>
     </section>
@@ -173,8 +173,11 @@ function desk(key,d,draw){
   if(d.error){$("[data-list]",el).innerHTML=`<div class="err">이 책상의 파일을 읽지 못했습니다 — ${esc(d.error)}</div>`;return}
   draw(el,d);
   const none=key==="video"&&!d.videos.length;           // 편집할 원본이 없으면 누를 것이 없다
-  $("[data-run]",el).disabled=!!d.demo||none;
-  $("[data-run]",el).title=d.demo?"더미 화면에서는 실행하지 않습니다":none?"videos 폴더에 원본을 넣으면 누를 수 있습니다":"";
+  const go=$("[data-run]:not([data-job])",el);
+  go.disabled=!!d.demo||none;
+  go.title=d.demo?"더미 화면에서는 실행하지 않습니다":none?"videos 폴더에 원본을 넣으면 누를 수 있습니다":"";
+  const mail=$("[data-job=mail]",el);                     // 메일에서 받기는 원본이 없어도 누를 수 있다
+  if(mail){mail.disabled=!!d.demo;if(d.demo)mail.title="더미 화면에서는 실행하지 않습니다"}
 }
 
 function drawNcs(el,d){
@@ -219,11 +222,11 @@ async function refresh(){
 }
 
 document.querySelectorAll("[data-run]").forEach(b=>b.addEventListener("click",async()=>{
-  const el=b.closest(".desk"),note=$("[data-note]",el),dept=b.dataset.run;
-  const file=dept==="video"?$("[data-file]",el).value:"";
+  const el=b.closest(".desk"),note=$("[data-note]",el),dept=b.dataset.run,job=b.dataset.job||"";
+  const file=dept==="video"&&!job?$("[data-file]",el).value:"";
   b.disabled=true;note.className="note";note.textContent="여는 중…";
   try{
-    const r=await fetch("/run",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({dept,file})});
+    const r=await fetch("/run",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({dept,file,job})});
     const j=await r.json();note.className="note "+(j.ok?"ok":"bad");note.textContent=j.text;
     delete last[dept];                                   // 다음 새로 읽기에서 버튼 상태(더미·원본 없음)를 다시 정한다
   }catch(e){note.className="note bad";note.textContent="사무실 서버에 연결하지 못했습니다"}
